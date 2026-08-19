@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TorqueLab — Interactive Torque Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#07101b;color:#eef7ff}
+header{height:72px;background:#091522;border-bottom:1px solid #20384d;display:flex;align-items:center;padding:0 28px;gap:30px}
+.logo{font-size:28px;font-weight:800}.logo span{color:#2fd5ff}
+nav{display:flex;gap:10px;margin-left:20px}nav button{background:transparent;border:0;color:#9db2c5;padding:10px 15px}
+nav button.active{background:#0d344a;color:#fff;border-radius:9px}
+.container{max-width:1250px;margin:auto;padding:18px}
+.top{display:grid;grid-template-columns:285px 1fr;gap:12px}
+.panel,.quizHead,.quizQuestion,.quizAnswers{background:#0c1825;border:1px solid #20384d;border-radius:12px}
+.panel{padding:17px}.panel h3{color:#3bd5ff;margin:0 0 18px;font-size:16px}
+.group{border-top:1px solid #1c3041;padding-top:15px;margin-top:15px}
+label{display:flex;justify-content:space-between;color:#b8c9d8;font-size:14px;margin-bottom:7px}
+.val{color:#fff}
+.range{display:grid;grid-template-columns:62px 1fr 45px;gap:8px;align-items:center;margin-bottom:15px}
+.range input[type=number]{width:100%;background:#07111b;color:white;border:1px solid #2a465c;border-radius:5px;padding:7px}
+input[type=range]{width:100%;accent-color:#28c8ef}
+.range small{color:#a9bbc9;text-align:right}
+.check{display:flex;align-items:center;gap:8px;margin:11px 0;color:#b8c9d8}.check input{accent-color:#25d2ee}
+button{cursor:pointer;border:1px solid #2c4a60;background:#101f2e;color:#fff;border-radius:8px;padding:10px 14px;font-weight:700}
+button:hover{background:#17334a}
+.play{width:100%;background:#0a9c6d;border-color:#1bc58c;margin-top:16px}.play:hover{background:#0dbb80}
+.reset{width:100%;margin-top:8px}
+.hint{font-size:12px;color:#8da5b8;line-height:1.5;margin-top:15px}
+.sim{background:#0a141f;border:1px solid #20384d;border-radius:12px;padding:12px}
+.simTitle{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 10px}.simTitle h2{margin:0;font-size:19px}
+.status{padding:8px 12px;border:1px solid #276f4f;color:#8ff0bc;background:#0c2920;border-radius:8px;font-size:13px}
+.status.bad{border-color:#7b3940;color:#ff9aa2;background:#30151a}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:#07111b}
+.calcs{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0;border:1px solid #20384d;border-radius:8px;margin-top:10px;overflow:hidden}
+.calc{padding:15px;border-right:1px solid #20384d;min-height:130px}.calc:last-child{border:0}
+.calc h4{margin:0 0 8px}.calc p{margin:4px 0;color:#d4e2ed;font-size:14px;line-height:1.45}.yellow{color:#ffd34e}.green{color:#63e6a7}.purple{color:#d18cff}
+.info{margin-top:10px;padding:10px;border:1px solid #195d76;border-radius:8px;color:#8ee9ff;background:#071d29}
+.quizHead{margin-top:14px;padding:16px;display:flex;justify-content:space-between;align-items:center}
+.quizHead h2{margin:0}.quizHead span{background:#152434;padding:9px 13px;border-radius:7px;color:#c7d6e1}
+.quiz{display:grid;grid-template-columns:1.05fr .95fr;gap:12px;margin-top:10px}.quizQuestion,.quizAnswers{padding:17px}
+.quizQuestion h3{color:#31d6bd;margin:0 0 10px}.qtext{font-size:19px;line-height:1.45}
+.qdiagram{margin-top:14px;border-radius:8px;overflow:hidden;border:1px solid #30475a}
+.qdiagram canvas{background:#f7f8fa}
+.answers h3{color:#31d6bd;margin:0 0 10px}.answer{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:10px 0;padding:14px;background:#101e2d;border:1px solid #2b455b}
+.letter{width:32px;height:32px;border:1px solid #45647c;border-radius:7px;display:grid;place-items:center}.answer.selected{border-color:#35d6ff;background:#0e3041}.answer.correct{border-color:#45e39c;background:#0c3b2c}.answer.wrong{border-color:#ff727d;background:#421b21}
+.quizBtns{display:flex;gap:10px;margin-top:15px}.quizBtns button{flex:1}.checkBtn{background:#0876c9}.nextBtn{background:#17334a}
+.feedback{min-height:30px;margin-top:12px;font-weight:700}.good{color:#64e6a8}.badText{color:#ff8d98}
+.result{display:none;text-align:center;padding:30px}.result .big{font-size:48px;color:#ffd34e;font-weight:800}
+footer{text-align:center;color:#617789;padding:25px}
+@media(max-width:900px){.top,.quiz{grid-template-columns:1fr}.calcs{grid-template-columns:1fr}.calc{border-right:0;border-bottom:1px solid #20384d}.calc:last-child{border-bottom:0}header{padding:0 15px}.range{grid-template-columns:62px 1fr 45px}}
+select{outline:none} select:focus{border-color:#2fd5ff}</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚙️ Torque<span>Lab</span></div>
+  <nav><button class="active">▣ Simulator</button><button>ⓘ Theory</button><button>❔ Quiz</button></nav>
+</header>
+
+<div class="container">
+<div class="top">
+
+<aside class="panel">
+<h3>CONTROLS</h3>
+
+<div class="group">
+<b>BEAM & OBJECT</b>
+
+<label style="display:block;margin:12px 0 6px;color:#b8c9d8">Beam Material</label>
+<select id="beamMaterial" style="width:100%;padding:9px;border-radius:7px;background:#07111b;color:white;border:1px solid #2a465c">
+<option value="wood">Wood Beam</option>
+<option value="aluminium">Aluminium Beam</option>
+<option value="steel">Steel Beam</option>
+</select>
+
+<label style="display:block;margin:12px 0 6px;color:#b8c9d8">Object</label>
+<select id="objectType" style="width:100%;padding:9px;border-radius:7px;background:#07111b;color:white;border:1px solid #2a465c">
+<option value="block">Block</option>
+<option value="ball">Ball</option>
+<option value="ring">Ring</option>
+</select>
+<div class="range">
+<input id="massN" type="number" value="10" min="0" step=".1">
+<input id="mass" type="range" min="0" max="20" step=".1" value="10">
+<small>kg</small>
+</div>
+
+<div class="range">
+<input id="weightDistN" type="number" value="2" min="0" max="4" step=".1">
+<input id="weightDist" type="range" min="0" max="4" step=".1" value="2">
+<small>m</small>
+</div>
+
+<div class="range">
+<input id="forceN" type="number" value="30" min="0" max="100" step=".1">
+<input id="force" type="range" min="0" max="100" step=".1" value="30">
+<small>N</small>
+</div>
+
+<div class="range">
+<input id="forceDistN" type="number" value="4" min=".2" max="5" step=".1">
+<input id="forceDist" type="range" min=".2" max="5" step=".1" value="4">
+<small>m</small>
+</div>
+
+<div class="range">
+<input id="angleN" type="number" value="60" min="0" max="180" step="1">
+<input id="angle" type="range" min="0" max="180" step="1" value="60">
+<small>°</small>
+</div>
+</div>
+
+<div class="group">
+<b>DISPLAY OPTIONS</b>
+<label class="check"><input id="showF" type="checkbox" checked> Show Force (F)</label>
+<label class="check"><input id="showN" type="checkbox" checked> Show Normal (N)</label>
+<label class="check"><input id="showW" type="checkbox" checked> Show Weight (W)</label>
+<label class="check"><input id="showT" type="checkbox" checked> Show Torque (τ)</label>
+</div>
+
+<div style="margin-top:15px;padding-top:14px;border-top:1px solid #1c3041">
+<b>ROTATION</b>
+<label style="display:block;margin:10px 0 6px;color:#b8c9d8">Rotation Angle</label>
+<div style="display:grid;grid-template-columns:1fr 55px;gap:8px;align-items:center">
+<input id="rotation" type="range" min="0" max="360" value="0">
+<span id="rotationOut" style="color:#fff">0°</span>
+</div>
+<label class="check"><input id="auto360" type="checkbox" checked> Animate full 360° rotation</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+<button id="ccwBtn">↺ Anti-clockwise</button><button id="cwBtn">↻ Clockwise</button>
+</div>
+</div>
+<button class="play" id="play">▶ Play / Animate</button>
+<button class="reset" id="reset">Reset</button>
+<div class="hint">
+💡 Drag the <b style="color:#ff5d63">red force arrow</b> to change its position and angle.<br>
+🖱️ Drag the <b style="color:#ffd34e">beam/object</b> to change the object position.<br>🎯 Drag the <b style="color:#62d9ff">pivot</b> left/right to move the pivot point.<br>🔄 Choose <b>Clockwise</b> or <b>Anti-clockwise</b> to control rotation.
+</div>
+</aside>
+
+<main class="sim">
+<div class="simTitle"><h2>SIMULATOR</h2><div id="status" class="status">✓ System in Equilibrium</div></div>
+<canvas id="simCanvas" width="950" height="470"></canvas>
+
+<div class="calcs">
+<div class="calc"><h4 class="yellow">Weight (W = mg)</h4><p id="weightCalc"></p></div>
+<div class="calc"><h4 class="green">Normal Force (N)</h4><p id="normalCalc"></p></div>
+<div class="calc"><h4 class="purple">Torques about Pivot</h4><p id="torqueCalc"></p></div>
+</div>
+<div class="info" id="netInfo"></div>
+</main>
+</div>
+
+<div class="quizHead">
+<h2>❔ QUIZ TIME</h2><div><span id="qnum">Question 1 of 5</span> <span id="qscore">Score: 0</span></div>
+</div>
+
+<div id="quizArea" class="quiz">
+<section class="quizQuestion">
+<h3>QUESTION</h3>
+<div class="qtext" id="qtext"></div>
+<div class="qdiagram"><canvas id="qCanvas" width="650" height="330"></canvas></div>
+</section>
+<section class="quizAnswers">
+<h3>CHOOSE YOUR ANSWER</h3>
+<div id="answers"></div>
+<div class="feedback" id="feedback"></div>
+<div class="quizBtns"><button class="checkBtn" id="check">Check Answer</button><button class="nextBtn" id="next" disabled>Next Question →</button></div>
+</section>
+</div>
+
+<div id="result" class="result card">
+<h2>🎉 QUIZ COMPLETE</h2><div class="big" id="finalScore"></div><p id="finalMessage"></p><button onclick="restartQuiz()">↻ Try Again</button>
+</div>
+
+<footer>TorqueLab © 2026 | Learn Physics Interactively</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const g=9.81;
+const sim=$("simCanvas"),ctx=sim.getContext("2d");
+let playing=false,anim=0,drag=false;
+
+const pairs=[
+["massN","mass"],["weightDistN","weightDist"],["forceN","force"],["forceDistN","forceDist"],["angleN","angle"]
+];
+pairs.forEach(([n,r])=>{
+ $(n).addEventListener("input",()=>{$(r).value=$(n).value;drawSim()});
+ $(r).addEventListener("input",()=>{$(n).value=$(r).value;drawSim()});
+});
+["showF","showN","showW","showT"].forEach(id=>$(id).addEventListener("change",drawSim));
+
+function data(){
+ let m=+$("mass").value,f=+$("force").value,wd=+$("weightDist").value,fd=+$("forceDist").value,a=+$("angle").value;
+ let W=m*g;
+ // Educational simplified model: upward normal balances the vertical load from weight and applied force.
+ let N=Math.max(0,W-f*Math.sin(a*Math.PI/180));
+ let tw=W*wd;
+ let tf=f*fd*Math.sin(a*Math.PI/180);
+ let net=tf-tw;
+ return {m,f,wd,fd,a,W,N,tw,tf,net};
+}
+function txt(x,y,t,color,size=18){ctx.fillStyle=color;ctx.font=`bold ${size}px Arial`;ctx.fillText(t,x,y)}
+function arrow(c,x1,y1,x2,y2,color,label){
+ c.save();c.strokeStyle=color;c.fillStyle=color;c.lineWidth=7;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+ let a=Math.atan2(y2-y1,x2-x1);
+ c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-18*Math.cos(a-.45),y2-18*Math.sin(a-.45));c.lineTo(x2-18*Math.cos(a+.45),y2-18*Math.sin(a+.45));c.closePath();c.fill();
+ txt(x2+8,y2-7,label,color,18);c.restore();
+}
+function drawSim(){
+ const d=data(), material=materialStyles[$("beamMaterial").value];
+ ctx.clearRect(0,0,sim.width,sim.height);
+ ctx.strokeStyle="#11283a";ctx.lineWidth=1;
+ for(let x=0;x<sim.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,sim.height);ctx.stroke()}
+ for(let y=0;y<sim.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(sim.width,y);ctx.stroke()}
+ const beamStart=70,beamEnd=835,py=270;
+ const px=beamStart+(pivotRatio/5)*(beamEnd-beamStart),beamH=18;
+ ctx.save();ctx.translate(px,py);ctx.rotate(beamAngle*Math.PI/180);ctx.translate(-px,-py);
+ ctx.fillStyle=material.color;ctx.fillRect(beamStart,py-beamH/2,beamEnd-beamStart,beamH);
+ ctx.fillStyle=material.highlight;ctx.fillRect(beamStart,py-beamH/2,beamEnd-beamStart,5);
+ const maxRight=Math.max(.2,5-pivotRatio),wx=px+(d.wd/maxRight)*(beamEnd-px),fx=px+(d.fd/maxRight)*(beamEnd-px);
+ const oy=py-60,type=$("objectType").value;
+ ctx.fillStyle="#55738d";ctx.strokeStyle="#9bb6c8";ctx.lineWidth=2;
+ if(type==="ball"){ctx.beginPath();ctx.arc(wx,oy-8,28,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ else if(type==="ring"){ctx.beginPath();ctx.arc(wx,oy-8,30,0,Math.PI*2);ctx.fillStyle="#273c4e";ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(wx,oy-8,13,0,Math.PI*2);ctx.fillStyle="#07111b";ctx.fill()}
+ else{ctx.fillStyle="#55738d";ctx.fillRect(wx-38,oy-48,76,55);ctx.strokeRect(wx-38,oy-48,76,55)}
+ ctx.setLineDash([7,7]);ctx.strokeStyle="#8fa3b3";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(px,py+38);ctx.lineTo(wx,py+38);ctx.stroke();ctx.beginPath();ctx.moveTo(px,py+73);ctx.lineTo(fx,py+73);ctx.stroke();ctx.setLineDash([]);
+ txt((px+wx)/2-20,py+31,d.wd.toFixed(1)+" m","#b6c7d4",14);txt((px+fx)/2-20,py+66,d.fd.toFixed(1)+" m","#b6c7d4",14);
+ // Gravity stays vertical downward regardless of beam rotation.
+ if($("showW").checked)arrow(ctx,wx,py-5,wx,py+110,"#ffd34e","W = "+d.W.toFixed(1)+" N");
+ if($("showN").checked)arrow(ctx,px,py+5,px,py-100,"#63e6a7","N = "+d.N.toFixed(1)+" N");
+ const rad=d.a*Math.PI/180,len=105,ex=fx+len*Math.cos(-rad),ey=py-len*Math.sin(-rad);
+ if($("showF").checked)arrow(ctx,fx,py,ex,ey,"#ff5d63","F = "+d.f.toFixed(1)+" N");
+ // Angle marker and label below the beam.
+ ctx.strokeStyle="#ff8791";ctx.lineWidth=3;ctx.beginPath();ctx.arc(fx,py,55,0,rad,false);ctx.stroke();
+ txt(fx+50,py+65,"θ = "+d.a+"°","#ff9aa0",15);
+ ctx.restore();
+ // Pivot is fixed in screen space and is draggable.
+ ctx.fillStyle="#aab6c0";ctx.beginPath();ctx.moveTo(px,py+12);ctx.lineTo(px-34,py+65);ctx.lineTo(px+34,py+65);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#62d9ff";ctx.beginPath();ctx.arc(px,py,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e5eef5";ctx.lineWidth=2;ctx.stroke();
+ txt(px-30,py+92,"PIVOT","#d9e7ef",16);
+ if($("showT").checked){ctx.strokeStyle="#b979ff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(px,py,82,-.65,4.7);ctx.stroke();txt(px+30,py-95,"τ = "+Math.abs(d.net).toFixed(1)+" N·m "+(d.net>=0?"↺":"↻"),"#c88cff",18)}
+ txt(beamStart,py-35,"BEAM / LEVER","#d9e7ef",15);
+ $("rotationOut").textContent=Math.round(((beamAngle%360)+360)%360)+"°";$("pivotOut").textContent=pivotRatio.toFixed(1)+" m";
+ $("weightCalc").innerHTML=`= ${d.m.toFixed(1)} × 9.81<br><b>= ${d.W.toFixed(1)} N</b>`;
+ $("normalCalc").innerHTML=`= W − F sin θ<br><b>= ${d.N.toFixed(1)} N (upward)</b>`;
+ $("torqueCalc").innerHTML=`Clockwise (weight): ${d.tw.toFixed(1)} N·m<br>Counterclockwise (force): ${d.tf.toFixed(1)} N·m<br><b>Net τ = ${d.net.toFixed(1)} N·m</b>`;
+ const s=$("status"),info=$("netInfo");
+ if(Math.abs(d.net)<0.5){s.className="status";s.textContent="✓ System in Equilibrium";info.textContent="⚖️ Net torque is approximately zero. The beam has no net rotational tendency."}
+ else{s.className="status bad";s.textContent="⚠ System NOT in equilibrium";info.textContent=(d.net>0?"↺ Counterclockwise":"↻ Clockwise")+" net torque = "+Math.abs(d.net).toFixed(1)+" N·m."}
+}
+
+// Full rotation animation
+function animate(){
+ if(!playing)return;
+ beamAngle+=rotationDirection*2;if(beamAngle>=360)beamAngle-=360;if(beamAngle<0)beamAngle+=360;
+ $("rotation").value=Math.round(beamAngle);drawSim();anim=requestAnimationFrame(animate);
+}
+$("ccwBtn").onclick=()=>{rotationDirection=-1;$("ccwBtn").style.borderColor="#2fd5ff";$("cwBtn").style.borderColor="#2c4a60"};
+$("cwBtn").onclick=()=>{rotationDirection=1;$("cwBtn").style.borderColor="#2fd5ff";$("ccwBtn").style.borderColor="#2c4a60"};
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"⏸ Stop Rotation":"▶ Play / Animate";if(playing)animate();else cancelAnimationFrame(anim)};
+$("pivotPos").addEventListener("input",()=>{pivotRatio=+$("pivotPos").value;drawSim()});
+$("reset").onclick=()=>{playing=false;cancelAnimationFrame(anim);$("play").textContent="▶ Play / Animate";beamAngle=0;rotationDirection=1;pivotRatio=1;$("rotation").value=0;$("pivotPos").value=1;$("beamMaterial").value="wood";$("objectType").value="block";drawSim()};
+let objectDrag=false,forceDrag=false,pivotDrag=false;
+sim.addEventListener("pointerdown",e=>{const p=pointerPos(e),d=data(),beamStart=70,beamEnd=835,py=270,px=beamStart+(pivotRatio/5)*(beamEnd-beamStart),local=rotatePoint(px,py,p.x,p.y,-beamAngle),maxRight=Math.max(.2,5-pivotRatio),wx=px+(d.wd/maxRight)*(beamEnd-px),fx=px+(d.fd/maxRight)*(beamEnd-px);if(Math.hypot(p.x-px,p.y-py)<32){pivotDrag=true;sim.setPointerCapture(e.pointerId)}else if(Math.hypot(local.x-fx,local.y-py)<45){forceDrag=true;sim.setPointerCapture(e.pointerId)}else if(Math.hypot(local.x-wx,local.y-(py-60))<65){objectDrag=true;sim.setPointerCapture(e.pointerId)}});
+sim.addEventListener("pointermove",e=>{if(!forceDrag&&!objectDrag&&!pivotDrag)return;const p=pointerPos(e),beamStart=70,beamEnd=835,py=270,px=beamStart+(pivotRatio/5)*(beamEnd-beamStart),local=rotatePoint(px,py,p.x,p.y,-beamAngle),maxRight=Math.max(.2,5-pivotRatio);if(pivotDrag){pivotRatio=Math.max(.5,Math.min(4.5,(local.x-beamStart)/(beamEnd-beamStart)*5));$("pivotPos").value=pivotRatio}else if(forceDrag){let dist=Math.max(.2,Math.min(maxRight,(local.x-px)/(beamEnd-px)*maxRight));let ang=Math.max(0,Math.min(180,Math.round(Math.atan2(py-local.y,local.x-px)*180/Math.PI)));$("forceDist").value=dist;$("forceDistN").value=dist.toFixed(1);$("angle").value=ang;$("angleN").value=ang}else{let dist=Math.max(0,Math.min(maxRight,(local.x-px)/(beamEnd-px)*maxRight));$("weightDist").value=dist;$("weightDistN").value=dist.toFixed(1)}drawSim()});
+sim.addEventListener("pointerup",()=>{forceDrag=false;objectDrag=false;pivotDrag=false});sim.addEventListener("pointercancel",()=>{forceDrag=false;objectDrag=false;pivotDrag=false});
+$("cwBtn").style.borderColor="#2fd5ff";drawSim();
+
+// Quiz diagrams and questions
+const questions=[
+{q:"Calculate the net torque about the pivot. Take anticlockwise as positive.",m:8,wd:1.5,f:40,fd:4,a:60,answers:["+78.5 N·m (Anticlockwise)","−78.5 N·m (Clockwise)","+139.3 N·m (Anticlockwise)","−139.3 N·m (Clockwise)"],correct:3},
+{q:"A 5 kg mass is 2 m from the pivot. What is its clockwise torque due to weight?",m:5,wd:2,f:0,fd:2,a:90,answers:["49.1 N·m","98.1 N·m","10 N·m","24.5 N·m"],correct:1},
+{q:"A force of 30 N acts 3 m from the pivot at 90°. What is the torque?",m:2,wd:1,f:30,fd:3,a:90,answers:["10 N·m","30 N·m","90 N·m","120 N·m"],correct:2},
+{q:"If the force acts along the beam (θ = 0°), the torque produced by that force is:",m:4,wd:1,f:50,fd:3,a:0,answers:["0 N·m","50 N·m","150 N·m","200 N·m"],correct:0},
+{q:"Which change gives a larger torque for the same force and angle?",m:3,wd:1,f:20,fd:2,a:90,answers:["Decrease the distance from the pivot","Increase the distance from the pivot","Decrease the force to zero","Make the angle 0°"],correct:1}
+];
+let qi=0,selected=null,score=0,checked=false;
+const qc=$("qCanvas"),qctx=qc.getContext("2d");
+function drawQ(diag){
+ qctx.clearRect(0,0,650,330);qctx.fillStyle="#f7f8fa";qctx.fillRect(0,0,650,330);
+ const px=95,py=205,end=560,fd=diag.fd/5*(end-px),fx=px+fd;
+ qctx.fillStyle="#c38b24";qctx.fillRect(px,py-7,end-px,14);
+ qctx.fillStyle="#777";qctx.beginPath();qctx.moveTo(px,py+8);qctx.lineTo(px-28,py+50);qctx.lineTo(px+28,py+50);qctx.closePath();qctx.fill();
+ qctx.fillStyle="#333";qctx.beginPath();qctx.arc(px,py,9,0,7);qctx.fill();
+ qctx.fillStyle="#444";qctx.font="bold 15px Arial";qctx.fillText("Pivot",px-22,py+72);
+ const wx=px+diag.wd/5*(end-px);
+ qctx.fillStyle="#777";qctx.fillRect(wx-24,py-47,48,40);
+ qctx.fillStyle="#222";qctx.font="bold 15px Arial";qctx.fillText("W = mg",wx-28,py+27);
+ // weight arrow
+ qctx.strokeStyle="#d59d00";qctx.lineWidth=5;qctx.beginPath();qctx.moveTo(wx,py-50);qctx.lineTo(wx,py-92);qctx.stroke();
+ qctx.fillStyle="#d59d00";qctx.beginPath();qctx.moveTo(wx,py-82);qctx.lineTo(wx-8,py-92);qctx.lineTo(wx+8,py-92);qctx.closePath();qctx.fill();
+ // force
+ const rad=diag.a*Math.PI/180,L=80,ex=fx+L*Math.cos(-rad),ey=py-L*Math.sin(-rad);
+ qctx.strokeStyle="#e34b51";qctx.lineWidth=6;qctx.beginPath();qctx.moveTo(fx,py);qctx.lineTo(ex,ey);qctx.stroke();
+ let aa=Math.atan2(ey-py,ex-fx);qctx.fillStyle="#e34b51";qctx.beginPath();qctx.moveTo(ex,ey);qctx.lineTo(ex-14*Math.cos(aa-.45),ey-14*Math.sin(aa-.45));qctx.lineTo(ex-14*Math.cos(aa+.45),ey-14*Math.sin(aa+.45));qctx.closePath();qctx.fill();
+ qctx.fillStyle="#d43f45";qctx.font="bold 16px Arial";qctx.fillText("F = "+diag.f+" N",ex-20,ey-12);
+ qctx.fillStyle="#555";qctx.font="14px Arial";qctx.fillText(diag.wd+" m", (px+wx)/2-12,290);qctx.fillText(diag.fd+" m", (px+fx)/2-12,315);qctx.fillText("θ = "+diag.a+"°",fx+8,py-18);
+}
+function showQ(){
+ let q=questions[qi];$("qnum").textContent=`Question ${qi+1} of ${questions.length}`;$("qscore").textContent=`Score: ${score}`;$("qtext").textContent=q.q;drawQ(q);
+ $("feedback").textContent="";$("feedback").className="feedback";$("next").disabled=true;selected=null;checked=false;
+ const box=$("answers");box.innerHTML="";
+ q.answers.forEach((a,i)=>{let b=document.createElement("button");b.className="answer";b.innerHTML=`<span class="letter">${String.fromCharCode(65+i)}</span><span>${a}</span>`;b.onclick=()=>{if(checked)return;selected=i;document.querySelectorAll(".answer").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")};box.appendChild(b)});
+}
+$("check").onclick=()=>{
+ if(selected===null){$("feedback").textContent="Please choose an answer first.";return}
+ if(checked)return;checked=true;
+ let q=questions[qi],bs=document.querySelectorAll(".answer");
+ if(selected===q.correct){score++;bs[selected].classList.add("correct");$("feedback").textContent="✓ Correct!";$("feedback").className="feedback good"}
+ else{bs[selected].classList.add("wrong");bs[q.correct].classList.add("correct");$("feedback").textContent="✗ Not quite. The highlighted answer is correct.";$("feedback").className="feedback badText"}
+ $("qscore").textContent=`Score: ${score}`;$("next").disabled=false;
+};
+$("next").onclick=()=>{if(!checked)return;qi++;if(qi<questions.length)showQ();else finish()};
+function finish(){$("quizArea").style.display="none";$("result").style.display="block";$("finalScore").textContent=`${score} / ${questions.length}`;$("finalMessage").textContent=score===5?"🔥 Perfect!":score>=3?"👏 Good work!":"💪 Keep practising with the simulator."}
+function restartQuiz(){qi=0;score=0;$("quizArea").style.display="grid";$("result").style.display="none";showQ()}
+showQ();
+</script>
+</body>
+</html>
